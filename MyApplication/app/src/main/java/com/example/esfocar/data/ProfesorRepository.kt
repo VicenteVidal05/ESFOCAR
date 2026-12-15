@@ -7,6 +7,7 @@ import com.example.esfocar.data.remote.RetrofitClient
 import com.example.esfocar.data.remote.UsuariosApiService
 import com.example.esfocar.data.remote.dto.LoginRequestDto
 import com.example.esfocar.data.session.SessionManager
+import com.example.esfocar.data.sync.SyncScheduler
 import com.example.esfocar.model.Profesor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +19,8 @@ class ProfesorRepository(
 
     private val profesorDao = AppDatabase.obtenerInstancia(context).profesorDao()
     private val sessionManager = SessionManager(context)
+
+    private val syncScheduler = SyncScheduler(context)
 
     fun haySesionActiva(): Boolean = sessionManager.haySesionActiva()
 
@@ -80,13 +83,11 @@ class ProfesorRepository(
             return@withContext false
         }
 
-        // Intenta registrar en el microservicio
         val resultadoRemoto = runCatching { api.registrar(profesor) }.getOrNull()
         if (resultadoRemoto != null && resultadoRemoto.code() == 409) {
             return@withContext false // Ya existe en servidor
         }
 
-        // Guarda siempre en Room local
         val entity = ProfesorEntity(
             correo = profesor.correo,
             password = profesor.password,
@@ -99,7 +100,24 @@ class ProfesorRepository(
                 correo = profesor.correo,
                 nombre = "${profesor.nombre} ${profesor.apellidos}"
             )
+            // Si resultadoRemoto es null o no fue 2xx, quedó pendiente de subir
+            if (resultadoRemoto == null || !resultadoRemoto.isSuccessful) {
+                syncScheduler.programarSincronizacion(profesor.correo)
+            }
         }
         insertado
+    }
+
+    suspend fun sincronizarProfesorConServidor(correo: String): Boolean = withContext(Dispatchers.IO) {
+        val local = profesorDao.buscarPorCorreo(correo) ?: return@withContext true
+        val profesor = Profesor(
+            correo = local.correo,
+            password = local.password,
+            nombre = local.nombre,
+            apellidos = local.apellidos
+        )
+        val response = runCatching { api.registrar(profesor) }.getOrNull() ?: return@withContext false
+        // Es exitoso si se creó ahora (200/201) o si ya existía en Render (409)
+        response.isSuccessful || response.code() == 409
     }
 }

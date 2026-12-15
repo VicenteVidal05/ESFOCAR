@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.esfocar.data.RubricaRepository
+import com.example.esfocar.data.ProfesorRepository
 
 class SyncWorker(
     appContext: Context,
@@ -18,9 +19,13 @@ class SyncWorker(
         }
 
         return try {
-            val repository = RubricaRepository(applicationContext)
-            val success = repository.sincronizarConServidor(correo)
-            if (success) {
+            val profesorRepo = ProfesorRepository(applicationContext)
+            val profesorSincronizado = profesorRepo.sincronizarProfesorConServidor(correo)
+
+            val rubricaRepo = RubricaRepository(applicationContext)
+            val rubricasSincronizadas = rubricaRepo.sincronizarConServidor(correo)
+
+            if (profesorSincronizado && rubricasSincronizadas) {
                 Result.success()
             } else {
                 Result.retry()
