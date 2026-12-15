@@ -32,6 +32,8 @@ class MenuViewModel(
     private val externalService: ExternalRetrofitService = RetrofitClient.externalApi,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
+
+    private val sincronizacionEnCurso = MutableStateFlow(false)
     fun exportarYRegistrarPdfEvaluacion(
         context: Context,
         evaluacion: EvaluacionRubrica,
@@ -155,13 +157,21 @@ class MenuViewModel(
     fun sincronizarAhora(silencioso: Boolean = false) {
         val correo = _uiState.value.correoActivo
         if (correo.isBlank()) return
+        // Evita llamadas redundantes si ya hay una sincronización en curso
+        if (sincronizacionEnCurso.value) return
+
+        sincronizacionEnCurso.value = true
         viewModelScope.launch {
-            val ok = rubricaRepository.sincronizarConServidor(correo)
-            if (!silencioso) {
-                _uiState.update {
-                    if (ok) it.copy(mensaje = "Sincronizado con la nube")
-                    else it.copy(error = "Sin conexión: datos guardados localmente")
+            try {
+                val ok = rubricaRepository.sincronizarConServidor(correo)
+                if (!silencioso) {
+                    _uiState.update {
+                        if (ok) it.copy(mensaje = "Sincronizado con la nube")
+                        else it.copy(error = "Sin conexión: datos guardados localmente")
+                    }
                 }
+            } finally {
+                sincronizacionEnCurso.value = false
             }
         }
     }

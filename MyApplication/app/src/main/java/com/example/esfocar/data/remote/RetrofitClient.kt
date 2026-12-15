@@ -9,8 +9,8 @@ import java.util.concurrent.TimeUnit
 object RetrofitClient {
 
     // 10.0.2.2 apunta al localhost de tu PC desde el emulador Android
-    private const val BASE_URL_USUARIOS = "http://127.0.0.1:8081/"
-    private const val BASE_URL_RUBRICAS = "http://127.0.0.1:8082/"
+    private const val BASE_URL_USUARIOS = "https://esfocar-usuarios-service.onrender.com/"
+    private const val BASE_URL_RUBRICAS = "https://esfocar-rubricas-service.onrender.com/"
     private const val BASE_URL_EXTERNA = "https://date.nager.at/"
     val externalApi: ExternalRetrofitService by lazy {
         Retrofit.Builder()
@@ -27,8 +27,9 @@ object RetrofitClient {
         }
         OkHttpClient.Builder()
             .addInterceptor(logging)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
             .build()
     }
 

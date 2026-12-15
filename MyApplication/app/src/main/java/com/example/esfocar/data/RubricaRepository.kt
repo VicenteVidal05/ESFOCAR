@@ -6,19 +6,31 @@ import com.example.esfocar.data.local.entity.EvaluacionRubricaEntity
 import com.example.esfocar.data.local.entity.PlantillaRubricaEntity
 import com.example.esfocar.data.remote.RetrofitClient
 import com.example.esfocar.data.remote.RubricasApiService
+import com.example.esfocar.data.sync.SyncScheduler
 import com.example.esfocar.model.EvaluacionRubrica
 import com.example.esfocar.model.PlantillaRubrica
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class RubricaRepository(
-    context: Context,
-    private val api: RubricasApiService = RetrofitClient.rubricasApi
+    private val context: Context,
+    private val api: RubricasApiService = RetrofitClient.rubricasApi,
+    private val syncScheduler: SyncScheduler = SyncScheduler(context)
 ) {
 
     private val rubricaDao = AppDatabase.obtenerInstancia(context).rubricaDao()
+
+    companion object {
+        /**
+         * Mutex global: protege la sincronización aunque se dispare simultáneamente
+         * desde el botón manual y desde SyncWorker (instancias distintas).
+         */
+        private val mutex = Mutex()
+    }
 
     fun observarPlantillas(correo: String): Flow<List<PlantillaRubrica>> {
         return rubricaDao.obtenerPlantillas(correo).map { lista ->
@@ -60,6 +72,9 @@ class RubricaRepository(
             }
         }.getOrDefault(false)
 
+        // 3. Programa sincronización en segundo plano
+        syncScheduler.programarSincronizacion(plantilla.profesorCorreo)
+
         sincronizado
     }
 
@@ -96,6 +111,9 @@ class RubricaRepository(
             }
         }.getOrDefault(false)
 
+        // 3. Programa sincronización en segundo plano
+        syncScheduler.programarSincronizacion(evaluacion.profesorCorreo)
+
         sincronizado
     }
 
@@ -104,10 +122,7 @@ class RubricaRepository(
         runCatching { api.eliminarEvaluacion(evaluacion.id) }
     }
 
-    /**
-     * Sube los registros creados sin conexión y descarga los del servidor.
-     */
-    suspend fun sincronizarConServidor(correo: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun sincronizarConServidor(correo: String): Boolean = mutex.withLock {
         try {
             // 1. Subir plantillas creadas offline
             val plantillasPendientes = rubricaDao.obtenerPlantillasPendientes(correo)

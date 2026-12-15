@@ -2,11 +2,13 @@ package com.example.esfocar.data.session
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.work.WorkManager
 
 class SessionManager(context: Context) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("esfocar_session_prefs", Context.MODE_PRIVATE)
+    private val workManager = WorkManager.getInstance(context.applicationContext)
 
     companion object {
         private const val KEY_CORREO_ACTIVO = "correo_usuario_activo"
@@ -34,5 +36,6 @@ class SessionManager(context: Context) {
 
     fun cerrarSesion() {
         prefs.edit().clear().apply()
+        workManager.cancelUniqueWork("sync_rubricas_worker")
     }
 }
