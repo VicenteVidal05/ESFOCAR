@@ -157,13 +157,14 @@ class MenuViewModel(
     fun sincronizarAhora(silencioso: Boolean = false) {
         val correo = _uiState.value.correoActivo
         if (correo.isBlank()) return
-        // Evita llamadas redundantes si ya hay una sincronización en curso
         if (sincronizacionEnCurso.value) return
 
         sincronizacionEnCurso.value = true
-        viewModelScope.launch {
+        viewModelScope.launch(ioDispatcher) {
             try {
-                val ok = rubricaRepository.sincronizarConServidor(correo)
+                val profesorOk = profesorRepository.sincronizarProfesorConServidor(correo)
+                val rubricasOk = rubricaRepository.sincronizarConServidor(correo)
+                val ok = profesorOk && rubricasOk
                 if (!silencioso) {
                     _uiState.update {
                         if (ok) it.copy(mensaje = "Sincronizado con la nube")

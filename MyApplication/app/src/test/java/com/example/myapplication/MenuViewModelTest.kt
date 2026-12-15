@@ -45,6 +45,7 @@ class MenuViewModelTest {
         every { documentoRepository.observarPorProfesor("profe@esfocar.cl") } returns flowOf(emptyList())
         every { rubricaRepository.observarPlantillas("profe@esfocar.cl") } returns flowOf(emptyList())
         every { rubricaRepository.observarEvaluaciones("profe@esfocar.cl") } returns flowOf(emptyList())
+        coEvery { profesorRepository.sincronizarProfesorConServidor("profe@esfocar.cl") } returns true
         coEvery { rubricaRepository.sincronizarConServidor("profe@esfocar.cl") } returns true
         coEvery { externalService.obtenerProximosFeriados("CL") } returns listOf(
             FeriadoExternoDto("2026-12-08", "Inmaculada Concepción", "Immaculate Conception"),
@@ -128,10 +129,19 @@ class MenuViewModelTest {
 
     @Test
     fun `sincronizarAhora manual reporta estado segun conexion`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
         coEvery { rubricaRepository.sincronizarConServidor("profe@esfocar.cl") } returns false
-        val viewModel = MenuViewModel(profesorRepository, documentoRepository, rubricaRepository, externalService)
+        val viewModel = MenuViewModel(
+            profesorRepository = profesorRepository,
+            documentoRepository = documentoRepository,
+            rubricaRepository = rubricaRepository,
+            externalService = externalService,
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle() // Deja que termine la sincronización automática del init
 
         viewModel.sincronizarAhora(silencioso = false)
+        advanceUntilIdle() // Ejecuta la sincronización manual
 
         assertEquals("Sin conexión: datos guardados localmente", viewModel.uiState.value.error)
     }

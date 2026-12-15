@@ -14,7 +14,8 @@ data class PlantillaRubricaEntity(
     val puntajeMaximo: Double,
     val exigencia: Double = 0.60,
     val fechaCreacion: Long = System.currentTimeMillis(),
-    val sincronizado: Boolean = false
+    val sincronizado: Boolean = false,
+    val eliminado: Boolean = false
 ) {
     fun toModel() = PlantillaRubrica(
         id = id,
@@ -54,7 +55,8 @@ data class EvaluacionRubricaEntity(
     val notaFinal: Double,
     val rutaPdf: String,
     val fechaEvaluacion: Long = System.currentTimeMillis(),
-    val sincronizado: Boolean = false
+    val sincronizado: Boolean = false,
+    val eliminado: Boolean = false
 ) {
     fun toModel() = EvaluacionRubrica(
         id = id,

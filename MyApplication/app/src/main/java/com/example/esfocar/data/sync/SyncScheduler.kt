@@ -30,7 +30,7 @@ class SyncScheduler(private val context: Context) {
 
         workManager.enqueueUniqueWork(
             SyncWorker.WORK_NAME,
-            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            ExistingWorkPolicy.REPLACE,
             workRequest
         )
     }

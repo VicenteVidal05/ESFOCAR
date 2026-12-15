@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RubricaDao {
-    @Query("SELECT * FROM plantillas_rubrica WHERE profesorCorreo = :correo ORDER BY fechaCreacion DESC")
+    @Query("SELECT * FROM plantillas_rubrica WHERE profesorCorreo = :correo AND eliminado = 0 ORDER BY fechaCreacion DESC")
     fun obtenerPlantillas(correo: String): Flow<List<PlantillaRubricaEntity>>
 
     @Query("SELECT * FROM plantillas_rubrica WHERE profesorCorreo = :correo AND sincronizado = 0")
@@ -27,10 +27,13 @@ interface RubricaDao {
     @Delete
     suspend fun eliminarPlantilla(plantilla: PlantillaRubricaEntity)
 
+    @Query("UPDATE plantillas_rubrica SET eliminado = 1, sincronizado = 0 WHERE id = :id")
+    suspend fun marcarPlantillaEliminada(id: Int)
+
     @Query("DELETE FROM plantillas_rubrica WHERE id = :id")
     suspend fun eliminarPlantillaPorId(id: Int)
 
-    @Query("SELECT * FROM evaluaciones_rubrica WHERE profesorCorreo = :correo ORDER BY fechaEvaluacion DESC")
+    @Query("SELECT * FROM evaluaciones_rubrica WHERE profesorCorreo = :correo AND eliminado = 0 ORDER BY fechaEvaluacion DESC")
     fun obtenerEvaluaciones(correo: String): Flow<List<EvaluacionRubricaEntity>>
 
     @Query("SELECT * FROM evaluaciones_rubrica WHERE profesorCorreo = :correo AND sincronizado = 0")
@@ -45,6 +48,12 @@ interface RubricaDao {
     @Delete
     suspend fun eliminarEvaluacion(evaluacion: EvaluacionRubricaEntity)
 
+    @Query("UPDATE evaluaciones_rubrica SET eliminado = 1, sincronizado = 0 WHERE id = :id")
+    suspend fun marcarEvaluacionEliminada(id: Int)
+
     @Query("DELETE FROM evaluaciones_rubrica WHERE id = :id")
     suspend fun eliminarEvaluacionPorId(id: Int)
+
+    @Query("UPDATE evaluaciones_rubrica SET plantillaId = :nuevoPlantillaId WHERE plantillaId = :antiguoPlantillaId")
+    suspend fun actualizarPlantillaIdEnEvaluaciones(antiguoPlantillaId: Int, nuevoPlantillaId: Int)
 }

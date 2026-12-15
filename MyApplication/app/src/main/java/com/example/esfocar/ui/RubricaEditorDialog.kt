@@ -66,6 +66,8 @@ fun PlantillaRubricaDialog(
         unfocusedContainerColor = surfaceDark
     )
 
+    var guardando by remember { mutableStateOf(false) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -88,8 +90,23 @@ fun PlantillaRubricaDialog(
                         }
                     },
                     actions = {
-                        TextButton(onClick = { onGuardar(titulo, items.toList()) }) {
-                            Text("Guardar", color = verdeAccent, fontWeight = FontWeight.Bold)
+                        TextButton(
+                            enabled = !guardando,
+                            onClick = {
+                                val valido = titulo.isNotBlank() &&
+                                        items.isNotEmpty() &&
+                                        items.none { it.criterio.isBlank() }
+                                if (valido) {
+                                    guardando = true
+                                }
+                                onGuardar(titulo, items.toList())
+                            }
+                        ) {
+                            Text(
+                                text = if (guardando) "Guardando..." else "Guardar",
+                                color = if (guardando) textoSecundario else verdeAccent,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = bgDark)
@@ -327,6 +344,8 @@ fun EvaluarAlumnoDialog(
         unfocusedContainerColor = surfaceDark
     )
 
+    var guardando by remember { mutableStateOf(false) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -353,11 +372,20 @@ fun EvaluarAlumnoDialog(
                     },
                     actions = {
                         TextButton(
+                            enabled = !guardando,
                             onClick = {
+                                val valido = nombreEstudiante.isNotBlank() && items.none { it.nivelSeleccionado == null }
+                                if (valido) {
+                                    guardando = true
+                                }
                                 onGuardarEvaluacion(plantillaId, tituloRubrica, nombreEstudiante, items.toList())
                             }
                         ) {
-                            Text("Finalizar PDF", color = verdeAccent, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = if (guardando) "Guardando..." else "Finalizar PDF",
+                                color = if (guardando) textoSecundario else verdeAccent,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = bgDark)
